@@ -44,9 +44,23 @@ theorem twice {α : Type} (P Q : α → Prop) (p : ∃ x, P x) (q : ∃ y, Q y) 
     ∃ x, ∃ y, P x ∧ Q y :=
   p.elim fun x hx => q.elim fun y hy => ⟨x, y, hx, hy⟩
 
+-- A projection or an elimination may itself yield a function to apply.
+theorem applyLeft {α : Type} (P Q : α → Prop) (x : α) (h : (P x → Q x) ∧ P x) : Q x :=
+  h.1 h.2
+
+theorem applyRight {α : Type} (P Q : α → Prop) (x : α) (hx : P x)
+    (h : Q x ∧ ∀ y, P y → Q y) : Q x :=
+  h.2 x hx
+
+theorem applyElim {α : Type} (P Q : α → Prop) (x : α) (hx : P x) (h : ∃ y, Q y) : P x :=
+  (h.elim fun _ _ => fun q => q) hx
+
 #certify_theorem renamed using izf
 #certify_theorem nested using izf
 #certify_theorem swapPair using izf
 #certify_theorem twice using izf
+#certify_theorem applyLeft using izf
+#certify_theorem applyRight using izf
+#certify_theorem applyElim using izf
 
 end Brouwser.IZF.Tests

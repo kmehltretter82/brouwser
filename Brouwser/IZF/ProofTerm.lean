@@ -23,6 +23,14 @@ private def element? (ctx : Context) (e : Expr) : Option (Nat × Proof) := do
     | _ => none
   return (Context.depth (ctx.take i), bound)
 
+/-- Does a supported rule have more arguments than it needs? Its result is then a
+    function, as in h.1 h.2, and the last argument is an ordinary application. -/
+private def yieldsFunction (rule : Name) (args : Nat) : Bool :=
+  match rule with
+  | ``And.left | ``And.right => args > 3
+  | ``Exists.elim => args > 5
+  | _ => false
+
 /-- No unfolding or fallback to axioms. A reference to a theorem outside the
     fragment is an unsupported dependency, even if its statement translates. -/
 partial def proofTerm (ctx : Context) (e : Expr) : Except String Proof := do
@@ -57,12 +65,12 @@ partial def proofTerm (ctx : Context) (e : Expr) : Except String Proof := do
       return .andI (← proofTerm ctx a) (← proofTerm ctx b)
     | .const ``And.left _, #[_, _, d] => return .andL (← proofTerm ctx d)
     | .const ``And.right _, #[_, _, d] => return .andR (← proofTerm ctx d)
-    | .const .., _ => throw (unsupported e)
-    | _, _ =>
-      let f ← proofTerm ctx fn
-      if let some (i, bound) := element? ctx x then
-        return .impE (.allE i f) bound
-      return .impE f (← proofTerm ctx x)
+    | .const n _, args => unless yieldsFunction n args.size do throw (unsupported e)
+    | _, _ => pure ()
+    let f ← proofTerm ctx fn
+    if let some (i, bound) := element? ctx x then
+      return .impE (.allE i f) bound
+    return .impE f (← proofTerm ctx x)
   | .proj ``And 0 d => return .andL (← proofTerm ctx d)
   | .proj ``And 1 d => return .andR (← proofTerm ctx d)
   | _ => throw (unsupported e)
