@@ -1,12 +1,11 @@
 import Transfer
-import Brouwser.IZF.Command
+import Brouwser.IZF.Translate
 import Brouwser.IZF.Examples
 
 /- The companion module. Transfer.lean does not know about Brouwser. -/
 open Brouwser.IZF
 
-example {α : Type} (P Q : α → Prop) (step : ∀ x, P x → Q x) (h : ∃ x, P x) : ∃ x, Q x :=
-  Brouwser.Examples.transfer P Q step h
+#certify_theorem Brouwser.Examples.transfer using izf
 
 def plain : Certificate := (Examples.outside, Examples.outsideProof)
 def continuity : Certificate := Examples.finiteInput

@@ -135,8 +135,75 @@ class Examples(Case):
         self.accepted(run([LEAP, "lean", source]))
 
     def test_companion(self):
-        self.accepted(run([LEAP, "lean", ROOT / "examples" / "TransferIZF.lean"]),
-                      "transferCertificate accepted logic=intuitionistic theory=izf")
+        out = self.accepted(run([LEAP, "lean", ROOT / "examples" / "TransferIZF.lean"]))
+        self.assertIn("transfer (supplied proof)", out)
+        self.assertIn("transfer (direct translation)", out)
+        self.assertEqual(out.count("transfer accepted logic=intuitionistic theory=izf"), 2)
+        self.assertIn("α ↦ D, P ↦ A, Q ↦ B", out)
+        self.assertIn("x0 ∈ D ∧ x0 ∈ B", out)
+
+    def test_export_and_replay(self):
+        """Compare a translation with the independently written goal and proof."""
+        companion = (ROOT / "examples" / "TransferIZF.lean").read_text()
+        cert, stmt = self.dir / "auto.json", self.dir / "auto.stmt.json"
+        manual, goal = self.dir / "hand.json", self.dir / "hand.stmt.json"
+        name = "Brouwser.Examples.transfer"
+        driver = self.dir / "Export.lean"
+        driver.write_text(companion + f"""
+#izf_statement {name}
+#certify Brouwser.Examples.transferCertificate using izf to "{manual}" "{goal}"
+#certify_theorem {name} using izf to "{cert}" "{stmt}"
+""")
+        out = self.accepted(run([LEAP, "lean", driver]))
+        self.assertEqual(stmt.read_bytes(), goal.read_bytes())
+        self.assertEqual(cert.read_bytes(), manual.read_bytes())
+        self.assertIn(goal.read_text().strip(), out)
+        self.accepted(brouwser("izf", "check", cert, goal), "ACCEPTED")
+
+    def test_changed_conclusion(self):
+        """A valid proof of a different theorem cannot reuse the old certificate."""
+        companion = (ROOT / "examples" / "TransferIZF.lean").read_text()
+        changed = self.dir / "Changed.lean"
+        cert, stmt = self.dir / "cert.json", self.dir / "stmt.json"
+        changed.write_text(companion + f"""
+theorem changed {{α : Type}} (P Q : α → Prop) (_ : ∀ x, P x → Q x)
+    (h : ∃ x, P x) : ∃ x, P x := h
+#certify_theorem changed using izf
+#certify_theorem changed using izf from Brouwser.Examples.transferCertificate to "{cert}" "{stmt}"
+""")
+        code, out = run([LEAP, "lean", changed])
+        self.assertIn("changed accepted logic=intuitionistic", out)
+        self.rejected((code, out), "changed: certificate statement differs from source")
+        self.assertFalse(cert.exists() or stmt.exists())
+
+    def test_domain_bound(self):
+        companion = (ROOT / "examples" / "TransferIZF.lean").read_text()
+        bad = self.dir / "Unbounded.lean"
+        bad.write_text(companion.replace(".ex (.conj (.mem 0 3) (.mem 0 1))", ".ex (.mem 0 1)"))
+        self.rejected(run([LEAP, "lean", bad]), "certificate statement differs from source")
+
+    def test_unsupported(self):
+        driver = self.dir / "Unsupported.lean"
+        driver.write_text("""import Brouwser.IZF.Translate
+theorem unsupported {α : Type} (P : α → Prop) (x : α) : P x ∨ ¬ P x := Classical.em _
+#izf_statement unsupported
+theorem viaLemma {α : Type} (P : α → Prop) (x : α) (h : P x) : P x := id h
+#izf_statement viaLemma
+#certify_theorem viaLemma using izf
+axiom postulated {α : Type} (P : α → Prop) (x : α) : P x
+theorem usesAxiom {α : Type} (P : α → Prop) (x : α) : P x := postulated P x
+#certify_theorem usesAxiom using izf
+theorem viaClassical {α : Type} (P : α → Prop) (x : α) (h : P x) : P x :=
+  Classical.byContradiction fun hn => hn h
+#certify_theorem viaClassical using izf
+""")
+        code, out = run([LEAP, "lean", driver])
+        self.rejected((code, out), "statement translation: unsupported dependency Or")
+        self.assertIn("unsupported (line 2,", out)
+        self.assertIn("proof translation: unsupported dependency id", out)
+        self.assertIn("proof depends on axiom postulated", out)
+        self.assertRegex(out, r"viaClassical .*proof depends on axiom")
+        self.assertNotIn("accepted logic=", out)
 
     def test_wrong_witness_property(self):
         text = (ROOT / "examples" / "TransferIZF.lean").read_text()
@@ -147,6 +214,17 @@ class Examples(Case):
 
 
 class Cli(Case):
+    def test_distinct_outputs(self):
+        path = self.dir / "out.json"
+        alias = f"{self.dir}/./out.json"
+        self.rejected(brouwser("izf", "emit", "outside", path, alias), "expected two distinct paths")
+        self.assertFalse(path.exists())
+        path.write_text("original")
+        link = self.dir / "alias.json"
+        link.symlink_to(path)
+        self.rejected(brouwser("izf", "emit", "outside", path, link), "expected two distinct paths")
+        self.assertEqual(path.read_text(), "original")
+
     def test_formats(self):
         """Files written by lean2zfc replay here, and both tools write the same bytes."""
         for name, mode in EXAMPLES.items():
@@ -207,6 +285,7 @@ class Consumer(Case):
         # The theorem builds first on its own, then the companion is added.
         self.accepted(run([LEAP, "build", "--wfail", "+Transfer"], project))
         out = self.accepted(run([LEAP, "build", "--wfail"], project))
+        self.assertIn("Brouwser.Examples.transfer (direct translation)", out)
         self.assertIn("plain accepted logic=intuitionistic theory=izf\n", out)
         self.assertIn("continuity accepted logic=intuitionistic theory=izf+brouwer\n", out)
         for path, before in kept.items():

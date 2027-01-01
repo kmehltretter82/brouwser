@@ -1,4 +1,5 @@
-import Brouwser.IZF.Command
+import BrouwserTests.Transfer
+import Brouwser.IZF.Translate
 
 /- A hand-written companion to Transfer.lean.
    D is the carrier. On D, membership in A and B represents P and Q.
@@ -28,7 +29,8 @@ def transferProof : Proof :=
 
 def transferCertificate : Certificate := (transferGoal, transferProof)
 
-#certify transferCertificate using izf
+#certify_theorem transfer using izf from transferCertificate
+#certify_theorem transfer using izf
 
 /-- In fact the derivation needs no set axioms. -/
 theorem transferDerivation : Derives .logic [] transferGoal :=

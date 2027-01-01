@@ -18,12 +18,16 @@ project, tactics, AI agent or build cache.
 - [x] Package that checker as a Lean 4 library. Check both modes from a
   [separate consumer project](tests/consumer/Certify.lean), using Leap for
   Lean 4.36.0.
-- [ ] Connect the example's two files so changing the Lean statement
-  invalidates any certificate for the old statement.
+- [x] Connect the example's two files. Reject the old certificate when the
+  source conclusion changes from Q to P.
+- [x] Translate the proof of `transfer` directly and compare its exported
+  certificate with the hand-written one.
+- [ ] Translate a theorem whose certificate uses Separation.
+- [ ] Replay a source-derived certificate without either host toolchain.
 
 The [compatibility plan](docs/COMPATIBILITY.md) separates the package,
-the toolchain and the proof checker. The milestones below describe the work in priority order.
-The checkboxes above describe only what exists today.
+the toolchain and the proof checker. The milestones below describe the
+work in priority order.
 
 ## 1. Package the checker
 
@@ -46,9 +50,9 @@ edited. The consumer must keep its original theorem file and toolchain pin.
 
 **Status.** [The package tests](tests/test_package.py) meet these conditions
 with Leap on Lean 4.36.0. The calculus is still maintained in lean2zfc and
-[compared byte for byte](docs/UPSTREAM.md) on request. Automate this comparison until
-Brouwser can maintain the calculus and lean2zfc can depend on it. Track
-other versions in milestone 5.
+[compared byte for byte](docs/UPSTREAM.md) on request. Automate this
+comparison until Brouwser can maintain the calculus and lean2zfc can
+depend on it. Track other versions in milestone 5.
 
 ## 2. Derive a statement from source
 
@@ -71,6 +75,12 @@ and restrict its element quantifiers explicitly. Preserve all assumptions.
 **Done when** the companion can replay the hand-written proof against the
 source-derived statement and all the mismatch tests fail as expected.
 
+**Status.** [The statement pass](Brouwser/IZF/Source.lean) handles this
+fragment. [Lean tests](BrouwserTests/Source.lean) check binder renaming,
+predicate order and premise preservation. [Integration tests](tests/test_package.py)
+exercise the command, including a changed conclusion and a missing bound.
+The interpretation remains subject to review.
+
 ## 3. Produce the proof
 
 Translate the proof of `transfer` first. Handle local assumptions, implication
@@ -92,6 +102,13 @@ Support a companion module that selects declarations by name.
 without a hand-written proof tree. A failure to translate must never be
 reported as evidence that the theorem has no constructive proof.
 
+**Status.** [Direct translation](docs/TRANSLATION.md) works for `transfer`
+and small variations, including nested witnesses and conjunctions.
+The exported example matches the hand-written certificate byte for byte.
+Equality transport, disjunction and proofs using set axioms are next.
+Track the declaration and any unsupported dependencies for each example.
+Keep the proof generation method visible in reports.
+
 ## 4. Deliver independent replay
 
 Specify a versioned format and implement a small second checker that does
@@ -99,9 +116,9 @@ not call Lean, Leap or the certificate generator. Accept the expected
 statement and the allowed theory from the verifier. Validate binder scope,
 hypotheses, schema expansion and the exact closed conclusion.
 
-Fix the exporter upstream before relying on file exchange. Two paths such
-as `out.json` and `./out.json` can name the same file. Test that export rejects
-aliases before writing either output.
+The [file adapters](Brouwser/IZF/Export.lean) reject paths such as `out.json`
+and `./out.json` that resolve to the same destination. Move this protection
+upstream into the shared writer and cover hard links and dangling symlinks.
 
 Treat files as untrusted. Test malformed inputs, duplicate fields, excessive
 nesting, size limits, altered statements and relabeled theories. Cross-check
@@ -162,9 +179,10 @@ accessible future world already holds at the starting world. Under classical
 reasoning about these models, every instance of excluded middle is valid.
 The existing growing-membership example tests pure logic only.
 
-- Check this limitation formally and document its implications for WC-N.
-  Keep the syntactic guarantee `check_derives` separate from `check_sound`,
-  which assumes a model of every permitted axiom.
+- [Reflection.lean](BrouwserTests/Reflection.lean) proves this limitation.
+  [The implications for WC-N](docs/COMPATIBILITY.md#why-fixed-equality-matters)
+  concern `check_sound` and its model hypothesis. The syntactic guarantee
+  `check_derives` stands separately.
 - Investigate equality that can grow with the world, with proofs of
   persistence and substitution, or a realizability interpretation. Require
   a nonclassical example under the stated assumptions before claiming the

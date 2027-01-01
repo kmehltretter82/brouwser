@@ -8,16 +8,17 @@ their existing `.lean` files. A separate file imports the user's module and
 Brouwser, then selects the declarations to certify. A collaborator can still
 open and check the original file without Brouwser.
 
-The package works this way today for proofs written by hand. Selecting a
-declaration and translating it is a design target. The two
-[example files](../examples/README.md) therefore still run separately.
-There is no tagged release or standalone executable yet.
+The [consumer test](../tests/consumer/Certify.lean) selects the original
+declaration by name and translates it within the [supported fragment](TRANSLATION.md).
+The [companion example](../examples/README.md) also checks an independently
+written certificate against the derived statement. There is no tagged
+release or standalone executable yet.
 
 | Component | Role | What it can establish |
 | --- | --- | --- |
 | Standard Lean 4 toolchain and Lake | Intended user workflow | The original source works in a particular Lean environment. |
 | [Leap](https://github.com/zksecurity/leap) | Alternative toolchain for development and compatibility testing | The source passes that specific Leap build. |
-| Source translator, planned | Read the declaration and definitions, then produce a first-order goal and candidate proof | The proposed interpretation is visible for review. |
+| Source translator | Read a supported theorem type and optionally its proof term | The proposed interpretation is visible for review. Unsupported dependencies stop translation. |
 | IZF checker | Replay the proof under the selected theory | The exact supplied target has a derivation in the encoded calculus. |
 | Independent checker, planned | Replay the same certificate without either host toolchain | The result can be checked separately from the producer. |
 
@@ -97,8 +98,27 @@ its own evidence about which code and assumptions carry over.
 The [prototype's soundness theorem](https://github.com/kmehltretter82/lean2zfc/blob/e46430557aab5bb760c51089ebe24ff74b1d5523/Lean2ZFC/IZF/Sound.lean)
 has a different subject. It proves preservation of truth in constant-domain
 Kripke models satisfying all instances of the selected axioms. Model
-existence, the intended meaning of the encoding, file parsing and automatic
-source correspondence remain separate questions.
+existence, the intended meaning of the encoding, file parsing and correctness
+of source translation remain separate questions.
+
+### Why fixed equality matters
+
+[Reflection.lean](../BrouwserTests/Reflection.lean) proves a limitation of
+this particular semantics. At a starting world choose a singleton A, and
+use Separation to form B containing just the elements of A satisfying a
+fixed proposition P. If P holds at a later world, it persists from there.
+Extensionality then gives B = A. Equality is identity on the common domain,
+so the original singleton element was already in B at the starting world.
+Thus P already held there.
+
+The theorem `reflectSat` needs no classical premise. With excluded middle
+explicitly assumed in the metatheory, `semanticEM` shows that every model
+of either set theory in this semantics validates every instance of excluded
+middle. This limits the usefulness of the model hypothesis, particularly
+for [WC-N and its conflict with classical reasoning](https://plato.stanford.edu/entries/intuitionism/).
+The argument proves neither an object-level derivation of excluded middle
+nor an inconsistency in the calculus. The guarantee `check_derives` needs
+no model.
 
 ## Foundations
 

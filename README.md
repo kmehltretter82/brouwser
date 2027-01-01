@@ -4,15 +4,17 @@
 
 *Tertium non importatur.*
 
-Brouwser aims to certify theorems written in Lean 4 by constructing proofs
-in **intuitionistic Zermelo–Fraenkel set theory (IZF)**. You keep your
-`.lean` files, editor and Lake project. For each theorem it can certify,
-Brouwser will produce a proof you can inspect and replay separately.
+Brouwser translates a small fragment of Lean 4 into **intuitionistic
+Zermelo–Fraenkel set theory (IZF)**. Select a theorem in a companion file,
+inspect its first-order statement and replay a proof under an explicit
+choice of axioms. The original source stays usable on its own.
 
-**Status — early prototype.** The IZF proof checker is available as a Lean 4
-package. Its calculus is [copied from `lean2zfc`](docs/UPSTREAM.md).
-You write the target statement and its proof by hand. The worked example
-pairs two such proofs. Automatic translation is planned.
+**Status — early prototype.** The [translator](docs/TRANSLATION.md) handles
+one carrier, unary predicates, implication, conjunction and quantifiers over
+the carrier. It can translate the witness example directly or check a
+hand-written proof of the derived statement. The checker uses the
+[calculus from lean2zfc](docs/UPSTREAM.md). General Lean translation and
+replay independent of Lean or Leap remain open.
 
 ## One witness, two proofs
 
@@ -28,9 +30,10 @@ theorem transfer {α : Type u} (P Q : α → Prop)
 ```
 
 [Transfer.lean](examples/Transfer.lean) needs only the Lean 4 prelude.
-[TransferIZF.lean](examples/TransferIZF.lean) gives a separate first-order
-proof. A set $D$ represents the carrier. On $D$, membership in $A$ and $B$
-represents the two predicates. For arbitrary sets $D,A,B$, the goal is
+[TransferIZF.lean](examples/TransferIZF.lean) checks both a hand-written
+certificate and the translation of this proof. A set $D$ represents the carrier.
+On $D$, membership in $A$ and $B$ represents the two predicates. For
+arbitrary sets $D,A,B$, the goal is
 
 $$
 (\forall x\in D,\ x\in A \to x\in B) \to
@@ -40,9 +43,19 @@ $$
 
 The proof takes the witness in $D$ from the second premise and applies the
 first premise to it. This works even when the carrier may be empty. The
-companion checks the certificate under IZF and proves that intuitionistic
-logic alone suffices for this example. The relationship between the two
-statements is currently a human review step.
+companion checks both proofs under IZF. Neither uses a set axiom.
+Review the interpretation of the Lean parameters separately from replay.
+
+In a [consumer project](tests/consumer/Certify.lean) with a module named
+`Transfer`, use the following companion.
+
+```lean
+import Transfer
+import Brouwser.IZF.Translate
+
+#izf_statement Brouwser.Examples.transfer
+#certify_theorem Brouwser.Examples.transfer using izf
+```
 
 [Run the example](examples/README.md) · [Read the plan](PLAN.md) ·
 [Review the trust assumptions](docs/COMPATIBILITY.md)

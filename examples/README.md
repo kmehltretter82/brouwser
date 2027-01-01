@@ -1,10 +1,9 @@
 # Replaying the witness example
 
 [Transfer.lean](Transfer.lean) is an ordinary Lean 4 theorem with no imports.
-[TransferIZF.lean](TransferIZF.lean) is its hand-written companion. The second
-file imports the checker from this package. It does not read the first file.
-Checking both lets us test the proof while the automatic translator is still
-under design.
+[TransferIZF.lean](TransferIZF.lean) imports it through the repository's
+`BrouwserTests/Transfer.lean` symbolic link. In your own project, import
+the original module directly as in the [consumer example](../tests/consumer/Certify.lean).
 
 ## Reproduce the local check
 
@@ -16,10 +15,20 @@ leap lean examples/Transfer.lean
 leap lean examples/TransferIZF.lean
 ```
 
-Both checks should finish successfully. The companion should report
+Both checks should finish successfully. The companion runs two commands.
+
+```lean
+#certify_theorem transfer using izf from transferCertificate
+#certify_theorem transfer using izf
+```
+
+The first compares the supplied statement with the translation of the
+theorem type before checking the hand-written proof. The second translates
+the proof term. Both show the mapping `α ↦ D, P ↦ A, Q ↦ B`, the formula and
+the same verdict.
 
 ```text
-transferCertificate accepted logic=intuitionistic theory=izf
+Brouwser.Examples.transfer accepted logic=intuitionistic theory=izf
 permitted axioms: Extensionality, Empty Set, Pairing, Union, Powerset, Infinity, Separation, Collection, Set Induction
 axiom instances used: none
 ```
@@ -42,6 +51,10 @@ For a negative test, replace `inB` with `inA` in the final `.andI inD inB`
 of a copy. Checking the companion should now fail because the
 witness lacks the requested proof of membership in $B$.
 
-Changing only the original theorem leaves the hand-written certificate
-unchanged. Catching that mismatch automatically is the first source
-correspondence milestone in the [plan](../PLAN.md).
+For a second negative test, keep the old certificate but change the source
+conclusion to `∃ x, P x` and the proof to `h`. The new theorem is valid, yet
+the supplied certificate fails with `certificate statement differs from source`.
+The [integration suite](../tests/test_package.py) tests this in a temporary
+file and compares both exported certificates byte for byte.
+
+See the [translation guide](../docs/TRANSLATION.md) for export and replay.

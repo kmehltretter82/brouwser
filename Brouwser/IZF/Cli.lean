@@ -1,7 +1,7 @@
 /- Adapted from lean2zfc e464305, Lean2ZFC/IZF/Cli.lean.
-   Changes: names, mode selection, axiom report. See docs/UPSTREAM.md. -/
+   Changes: names, mode selection, axiom report, path checks. See docs/UPSTREAM.md. -/
 import Brouwser.IZF.Examples
-import Brouwser.IZF.Json
+import Brouwser.IZF.Export
 import Brouwser.IZF.Report
 
 /-! File adapter for hand-written certificates. The checker itself needs no IO. -/
@@ -19,10 +19,9 @@ private def usage : IO UInt32 := do
 
 private def runWith (t : Theory) : List String → IO UInt32
   | ["emit", name, path, expected] => do
-    if path == expected then IO.eprintln "expected two distinct paths"; return 2
     let some c := examples.lookup name
       | IO.eprintln s!"unknown IZF example {name}"; return 2
-    match ← certify t c (some (path, expected)) with
+    match ← certifyFiles t c (some (path, expected)) with
     | .error e => IO.eprintln s!"REJECTED: {e}"; return 1
     | .ok _ =>
       IO.println s!"{name} accepted logic=intuitionistic theory={t.tag}\n{report t c.2}"
