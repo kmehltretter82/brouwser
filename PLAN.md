@@ -2,6 +2,8 @@
 
 The first release should let a mathematician add one dependency to a Lean 4
 project, select a theorem and review the exact IZF statement and proof.
+Aim for ten ordinary Lean theorems with automatically produced certificates,
+including examples that use set axioms. Start with one complete example.
 A second person should be able to replay the result without the original
 project, tactics, AI agent or build cache.
 
@@ -20,7 +22,7 @@ project, tactics, AI agent or build cache.
   invalidates any certificate for the old statement.
 
 The [compatibility plan](docs/COMPATIBILITY.md) separates the package,
-the toolchain and the proof checker. The milestones below are proposed work.
+the toolchain and the proof checker. The milestones below describe the work in priority order.
 The checkboxes above describe only what exists today.
 
 ## 1. Package the checker
@@ -44,11 +46,72 @@ edited. The consumer must keep its original theorem file and toolchain pin.
 
 **Status.** [The package tests](tests/test_package.py) meet these conditions
 with Leap on Lean 4.36.0. The calculus is still maintained in lean2zfc and
-[compared byte for byte](docs/UPSTREAM.md) on request. Deciding which
-repository keeps the only copy remains open. Consumers on other versions
-belong to milestone 2.
+[compared byte for byte](docs/UPSTREAM.md) on request. Automate this comparison until
+Brouwser can maintain the calculus and lean2zfc can depend on it. Track
+other versions in milestone 5.
 
-## 2. Establish Lean 4 compatibility
+## 2. Derive a statement from source
+
+Work on the tested Leap 4.36.0 setup while broader compatibility is open.
+Begin with `transfer`. Read the elaborated theorem type separately from its
+proof. Support one carrier parameter, unary predicates, implication, universal
+and existential quantification and conjunction. Translate the carrier to a set
+and restrict its element quantifiers explicitly. Preserve all assumptions.
+
+- Print the derived target in readable mathematical notation and in a
+  canonical machine-readable form. Expose the mapping of variables.
+- Compare it with the independently written `transferGoal`. Renaming a bound
+  variable should preserve the target. Swapping the predicates, dropping a
+  premise, changing the conclusion from Q to P or losing a domain restriction
+  must fail the comparison, even if the revised source still proves a theorem.
+- Allow empty carriers. No rule may silently add an inhabitant to a source type.
+- Reject unsupported declarations with the offending source location and
+  dependency. Keep the original file usable in Lean.
+
+**Done when** the companion can replay the hand-written proof against the
+source-derived statement and all the mismatch tests fail as expected.
+
+## 3. Produce the proof
+
+Translate the proof of `transfer` first. Handle local assumptions, implication
+and quantifier rules, witness introduction and existential elimination.
+Add equality transport and disjunction with focused regression tests.
+Support a companion module that selects declarations by name.
+
+- Reject unresolved metavariables, placeholders, unexpected axioms and
+  classical proof steps that lack a supported constructive translation.
+- Distinguish direct translation from a newly constructed proof of the same
+  target. Record which method produced each proof.
+- Report the axioms used by this derivation. A different proof could use
+  fewer axioms. Give schema parameters readable names in reports and make
+  the full indexed terms available for inspection.
+- Use the prototype's `outside` and `finiteInput` certificates to test plain
+  IZF and the optional extension. Leave the extension disabled unless selected.
+
+**Done when** the unchanged source theorem yields a replayable certificate
+without a hand-written proof tree. A failure to translate must never be
+reported as evidence that the theorem has no constructive proof.
+
+## 4. Deliver independent replay
+
+Specify a versioned format and implement a small second checker that does
+not call Lean, Leap or the certificate generator. Accept the expected
+statement and the allowed theory from the verifier. Validate binder scope,
+hypotheses, schema expansion and the exact closed conclusion.
+
+Fix the exporter upstream before relying on file exchange. Two paths such
+as `out.json` and `./out.json` can name the same file. Test that export rejects
+aliases before writing either output.
+
+Treat files as untrusted. Test malformed inputs, duplicate fields, excessive
+nesting, size limits, altered statements and relabeled theories. Cross-check
+valid fixtures and deliberately damaged proofs against the reference checker.
+
+**Done when** a clean machine can verify the exported example from the
+certificate, a separately supplied statement and the selected policy alone.
+Publish the test corpus, known limitations and the evidence for each check.
+
+## 5. Establish Lean 4 compatibility
 
 Target the [Prove2Me environment](docs/COMPATIBILITY.md#version-targets)
 first. Use a separate workspace for the existing 4.36.0 prototype. Run the
@@ -67,74 +130,45 @@ version. Record the exact toolchain, Mathlib revision when used, platform and
 results. A Prove2Me compatibility claim also needs a server result for the
 plain source in the selected environment.
 
-## 3. Derive a statement from source
-
-Begin with `transfer`. Read the elaborated theorem type separately from its
-proof. Support one carrier parameter, unary predicates, implication, universal
-and existential quantification and conjunction. Translate the carrier to a set
-and restrict its element quantifiers explicitly. Preserve all assumptions.
-
-- Print the derived target in readable mathematical notation and in a
-  canonical machine-readable form. Expose the mapping of variables.
-- Compare it with the independently written `transferGoal`. Renaming a bound
-  variable should preserve the target. Swapping the predicates, dropping a
-  premise or losing a domain restriction must fail the comparison.
-- Allow empty carriers. No rule may silently add an inhabitant to a source type.
-- Reject unsupported declarations with the offending source location and
-  dependency. Keep the original file usable in Lean.
-
-**Done when** the companion can replay the hand-written proof against the
-source-derived statement and all the mismatch tests fail as expected.
-
-## 4. Produce the proof
-
-Translate the proof of `transfer` first. Handle local assumptions, implication
-and quantifier rules, witness introduction and existential elimination.
-Add equality transport and disjunction with focused regression tests.
-Support a companion module that selects declarations by name.
-
-- Reject unresolved metavariables, placeholders, unexpected axioms and
-  classical proof steps that lack a supported constructive translation.
-- Distinguish direct translation from a newly constructed proof of the same
-  target. Record which method produced each proof.
-- Use the prototype's `outside` and `finiteInput` certificates to test plain
-  IZF and the optional extension. Leave the extension disabled unless selected.
-
-**Done when** the unchanged source theorem yields a replayable certificate
-without a hand-written proof tree. A failure to translate must never be
-reported as evidence that the theorem has no constructive proof.
-
-## 5. Deliver independent replay
-
-Specify a versioned format and implement a small second checker that does
-not call Lean, Leap or the certificate generator. Accept the expected
-statement and the allowed theory from the verifier. Validate binder scope,
-hypotheses, schema expansion and the exact closed conclusion.
-
-Treat files as untrusted. Test malformed inputs, duplicate fields, excessive
-nesting, size limits, altered statements and relabeled theories. Cross-check
-valid fixtures and deliberately damaged proofs against the reference checker.
-
-**Done when** a clean machine can verify the exported example from the
-certificate, a separately supplied statement and the selected policy alone.
-Publish the test corpus, known limitations and the evidence for each check.
-
 ## 6. Grow the mathematical library
 
 Build small examples that force a design decision before adding a general
-translation rule.
+translation rule. Start these examples alongside milestones 2 and 3.
+After witness transfer, represent a predicate complement on D by a subset
+of D. This tests whether translating a simple Lean predicate can produce a
+proof using Separation. Check the same proof under pure logic as a negative
+test.
 
 | Example | What it tests |
 | --- | --- |
+| Relative complement | Separation with an explicit carrier bound |
+| Singleton and image of a function | Pairing, Collection and Separation |
 | Empty and unit types | Existence, uniqueness and elimination without hidden inhabitants |
 | Ordered pairs and function graphs | Totality, single-valuedness and application |
 | Natural numbers and induction | The least inductive set, recursion and witness construction |
 | Lists over an arbitrary set | Append with the empty list, associativity and reversal |
 | Finite indexed families | Explicit bounds and transport in dependent types |
+| Continuity on sequences | Dependence on the explicitly selected WC-N extension |
 
 For each addition, include a readable target, a positive proof, a nearby
 invalid proof and a measurement of certificate size and replay time. Review
 the interpretation of the source type separately from checker correctness.
+
+## Parallel research on semantics
+
+The [current semantics](Brouwser/IZF/Sound.lean) interprets equality as fixed
+identity. With Pairing, Separation and Extensionality, any formula true at an
+accessible future world already holds at the starting world. Under classical
+reasoning about these models, every instance of excluded middle is valid.
+The existing growing-membership example tests pure logic only.
+
+- Check this limitation formally and document its implications for WC-N.
+  Keep the syntactic guarantee `check_derives` separate from `check_sound`,
+  which assumes a model of every permitted axiom.
+- Investigate equality that can grow with the world, with proofs of
+  persistence and substitution, or a realizability interpretation. Require
+  a nonclassical example under the stated assumptions before claiming the
+  semantics distinguishes intuitionistic set theory from classical set theory.
 
 ## Release boundaries
 

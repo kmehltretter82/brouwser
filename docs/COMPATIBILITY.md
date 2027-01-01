@@ -51,7 +51,7 @@ Brouwser to a project on 4.33.1 would change the project's pin. Run
 `lake update --keep-toolchain` to prevent this. This follows from
 [Lake's source](https://github.com/leanprover/lean4/blob/v4.33.1/src/lake/Lake/Load/Resolve.lean)
 and has not been tried here. Whether Brouwser then builds on 4.33.1 is
-the question for [milestone 2](../PLAN.md#2-establish-lean-4-compatibility).
+the question for [milestone 5](../PLAN.md#5-establish-lean-4-compatibility).
 
 ## Do we need two forks?
 
