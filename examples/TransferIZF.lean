@@ -1,10 +1,10 @@
-import Lean2ZFC.IZF.Command
+import Brouwser.IZF.Command
 
-/- A hand-written companion to Transfer.lean for the lean2zfc prototype.
+/- A hand-written companion to Transfer.lean.
    D is the carrier. On D, membership in A and B represents P and Q.
    There is no assumption that D is inhabited. -/
 namespace Brouwser.Examples
-open Lean2ZFC.IZF
+open Brouwser.IZF
 
 -- Inside each quantifier over x the variables are x, B, A, D.
 private def step : Formula :=

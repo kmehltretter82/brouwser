@@ -32,7 +32,18 @@ caches and generated build directories from reports and pull requests.
 
 ## Submit a change
 
-Describe the intended effect and the checks you ran. When adapting code
+Describe the intended effect and the checks you ran. These commands build
+the package with its Lean tests, then test the command line, the examples
+and a separate consumer project. They need Python 3 and a Leap installation
+for Lean 4.36.0.
+
+```sh
+leap build --wfail
+python3 tests/test_package.py
+```
+
+The calculus is copied from lean2zfc. Changes to it
+[start there](docs/UPSTREAM.md#one-maintained-copy). When adapting code
 from another project, include its origin and revision, retain applicable
 license and attribution notices, and mark changes to imported files.
 Brouwser uses the [Apache License 2.0](LICENSE).

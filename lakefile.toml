@@ -1,0 +1,14 @@
+name = "brouwser"
+version = "0.1.0"
+description = "An intuitionistic proof checker for set theory (IZF)"
+license = "Apache-2.0"
+defaultTargets = ["Brouwser", "BrouwserTests"]
+
+[leanOptions]
+autoImplicit = false
+
+[[lean_lib]]
+name = "Brouwser"
+
+[[lean_lib]]
+name = "BrouwserTests"

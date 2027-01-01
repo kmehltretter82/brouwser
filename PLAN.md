@@ -9,12 +9,15 @@ project, tactics, AI agent or build cache.
 
 - [x] Write a [plain Lean theorem](examples/Transfer.lean) and a
   [hand-written target certificate](examples/TransferIZF.lean) for the same
-  mathematical argument. Check both with the pinned prototype.
+  mathematical argument. Check both.
 - [x] In [lean2zfc at e464305](https://github.com/kmehltretter82/lean2zfc/tree/e46430557aab5bb760c51089ebe24ff74b1d5523/Lean2ZFC/IZF),
   check first-order derivations under explicit theories and prove conditional
   soundness for constant-domain Kripke semantics.
-- [ ] Connect those pieces so changing the Lean statement invalidates any
-  certificate for the old statement.
+- [x] Package that checker as a Lean 4 library. Check both modes from a
+  [separate consumer project](tests/consumer/Certify.lean), using Leap for
+  Lean 4.36.0.
+- [ ] Connect the example's two files so changing the Lean statement
+  invalidates any certificate for the old statement.
 
 The [compatibility plan](docs/COMPATIBILITY.md) separates the package,
 the toolchain and the proof checker. The milestones below are proposed work.
@@ -38,6 +41,12 @@ copy of the calculus so the two projects cannot silently diverge.
 **Done when** a fresh consumer project imports the package and checks both
 modes. A plain IZF run must reject the WC-N proof even after its header is
 edited. The consumer must keep its original theorem file and toolchain pin.
+
+**Status.** [The package tests](tests/test_package.py) meet these conditions
+with Leap on Lean 4.36.0. The calculus is still maintained in lean2zfc and
+[compared byte for byte](docs/UPSTREAM.md) on request. Deciding which
+repository keeps the only copy remains open. Consumers on other versions
+belong to milestone 2.
 
 ## 2. Establish Lean 4 compatibility
 

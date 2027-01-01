@@ -1,0 +1,6 @@
+#!/bin/sh
+# Run the command line tool through Leap. Paths are relative to the repository root.
+cd "$(dirname "$0")/.." || exit 2
+BROUWSER_ARGS="$(printf '%s\n' "$@")"
+export BROUWSER_ARGS
+exec "${LEAP:-leap}" --quiet lean scripts/run.lean

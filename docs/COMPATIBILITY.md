@@ -8,10 +8,10 @@ their existing `.lean` files. A separate file imports the user's module and
 Brouwser, then selects the declarations to certify. A collaborator can still
 open and check the original file without Brouwser.
 
-This is a design target. The two [example files](../examples/README.md)
-currently run separately. The companion imports the prototype and contains
-a manually constructed proof. There is no published Brouwser package or
-standalone executable yet.
+The package works this way today for proofs written by hand. Selecting a
+declaration and translating it is a design target. The two
+[example files](../examples/README.md) therefore still run separately.
+There is no tagged release or standalone executable yet.
 
 | Component | Role | What it can establish |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ lists the matching toolchain and Mathlib revisions.
 | Lean 4 source compatibility | [v4.33.1](https://github.com/leanprover/lean4/releases/tag/v4.33.1) | Target for a clean consumer test |
 | Mathlib integration | [`0df444a360eaa60ab8c11dca51a86af692955474`](https://github.com/leanprover-community/mathlib4/commit/0df444a360eaa60ab8c11dca51a86af692955474) | Target when an example needs Mathlib |
 | Leap for 4.33.1 | [`lean-4.33` port](https://github.com/kmehltretter82/leap/tree/lean-4.33) | Experimental. Require an exact tested revision and matching core artifacts before claiming support. |
-| Current demonstration | [`lean2zfc` at e464305](https://github.com/kmehltretter82/lean2zfc/tree/e46430557aab5bb760c51089ebe24ff74b1d5523) and [Leap 4.36-0.20](https://github.com/zksecurity/leap/releases/tag/4.36-0.20) | Both example files checked locally targeting Lean 4.36.0 |
+| Current package | [Leap 4.36-0.20](https://github.com/zksecurity/leap/releases/tag/4.36-0.20) and the calculus of [`lean2zfc` at e464305](https://github.com/kmehltretter82/lean2zfc/tree/e46430557aab5bb760c51089ebe24ff74b1d5523) | Package, tests, both example files and a separate consumer project checked locally targeting Lean 4.36.0 |
 
 The branch name alone does not establish version support. In the initial
 port investigation the similarly named `lean-4.33.1` branch pointed at a
@@ -42,6 +42,16 @@ port investigation the similarly named `lean-4.33.1` branch pointed at a
 and actual example builds together. Keep each version's workspace, manifest
 and caches separate. Compare the target formulas and verdicts across tools.
 Binary cache interchange is outside the compatibility goal.
+
+### Keep your project's pin
+
+Brouwser currently pins Lean 4.36.0. Lake's `lake update` raises a project's
+`lean-toolchain` to the newest version among its dependencies, so adding
+Brouwser to a project on 4.33.1 would change the project's pin. Run
+`lake update --keep-toolchain` to prevent this. This follows from
+[Lake's source](https://github.com/leanprover/lean4/blob/v4.33.1/src/lake/Lake/Load/Resolve.lean)
+and has not been tried here. Whether Brouwser then builds on 4.33.1 is
+the question for [milestone 2](../PLAN.md#2-establish-lean-4-compatibility).
 
 ## Do we need two forks?
 

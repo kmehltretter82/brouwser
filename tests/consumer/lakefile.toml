@@ -1,0 +1,17 @@
+# A separate project that uses Brouwser. tests/test_package.py copies it to a
+# temporary folder next to a copy of the package and adds examples/Transfer.lean.
+name = "consumer"
+defaultTargets = ["Transfer", "Statement", "Certify"]
+
+[[require]]
+name = "brouwser"
+path = "../brouwser"
+
+[[lean_lib]]
+name = "Transfer"
+
+[[lean_lib]]
+name = "Statement"
+
+[[lean_lib]]
+name = "Certify"
