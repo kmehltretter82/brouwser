@@ -1,0 +1,16 @@
+# Build products and local proof artifacts
+.lake/
+.lean/
+target/
+build/
+artifacts/
+*.olean
+*.olean.*
+*.ilean
+*.oleap
+*.trace
+
+# Local editor and OS files
+.DS_Store
+*.swp
+*~
