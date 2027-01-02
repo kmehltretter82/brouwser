@@ -20,7 +20,14 @@ private def usage : Except String Unit := do
   let sep := fun p => Proof.ax (.separation p)
   expect "instances" ((Proof.orE (sep .bot) (.andI (sep (.mem 0 0)) (sep .bot))
     (.exE .bot (.ax .empty) (.eqSubst .bot (.ax .union) (.ax .empty)))).axioms.map Axiom.text)
-    ["Separation for ⊥", "Separation for #0 ∈ #0", "Empty Set", "Union"]
+    ["Separation for ⊥ [⊥]", "Separation for z ∈ z [#0 ∈ #0]", "Empty Set", "Union"]
+  expect "scopes"
+    [(.collection (.all (.ex (.conj (.eq 2 3) (.mem 1 4)))) : Axiom).text,
+     (.setInduction (.mem 0 1) : Axiom).text,
+     (.weakContinuity (.conj (.mem 0 2) (.eq 1 3)) : Axiom).text]
+    ["Collection for ∀ u0, (∃ u1, (y = x ∧ u0 ∈ A)) [∀ (∃ (#2 = #3 ∧ #1 ∈ #4))]",
+     "Set Induction for x ∈ param0 [#0 ∈ #1]",
+     "WC-N for n ∈ ω ∧ a = param0 [#0 ∈ #2 ∧ #1 = #3]"]
   unless (Axiom.kinds.map Axiom.label).eraseDups.length == Axiom.kinds.length do
     throw "two axioms share a label"
   -- Only the caller's choice of theory changes what is permitted.
@@ -39,7 +46,7 @@ def plain : Certificate := (outside, outsideProof)
 info: plain accepted logic=intuitionistic theory=izf
 permitted axioms: Extensionality, Empty Set, Pairing, Union, Powerset, Infinity, Separation, Collection, Set Induction
 axiom instances used:
-  Separation for #0 ∈ #0 → ⊥
+  Separation for z ∈ z → ⊥ [#0 ∈ #0 → ⊥]
 -/
 #guard_msgs in
 #certify plain using izf
@@ -48,7 +55,7 @@ axiom instances used:
 info: plain accepted logic=intuitionistic theory=izf+brouwer
 permitted axioms: Extensionality, Empty Set, Pairing, Union, Powerset, Infinity, Separation, Collection, Set Induction, WC-N
 axiom instances used:
-  Separation for #0 ∈ #0 → ⊥
+  Separation for z ∈ z → ⊥ [#0 ∈ #0 → ⊥]
 -/
 #guard_msgs in
 #certify plain using izf with brouwer

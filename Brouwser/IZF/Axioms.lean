@@ -1,4 +1,4 @@
-/- Copied from lean2zfc e464305, Lean2ZFC/IZF/Axioms.lean. Changes: names.
+/- Copied from lean2zfc 3ec69b8, Lean2ZFC/IZF/Axioms.lean. Changes: names.
    Do not edit. See docs/UPSTREAM.md. -/
 import Brouwser.IZF.Brouwer
 

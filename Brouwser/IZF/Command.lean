@@ -1,4 +1,4 @@
-/- Adapted from lean2zfc e464305, Lean2ZFC/IZF/Command.lean.
+/- Adapted from lean2zfc 3ec69b8, Lean2ZFC/IZF/Command.lean.
    Changes: names, axiom report, shared options, path checks. See docs/UPSTREAM.md. -/
 import Brouwser.IZF.Export
 import Brouwser.IZF.Report

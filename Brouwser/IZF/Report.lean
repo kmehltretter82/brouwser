@@ -5,19 +5,30 @@ separate facts. A proof accepted with Brouwer's principle may not need it. -/
 
 namespace Brouwser.IZF
 
-/-- Variables are written as indices, with #0 for the innermost binder. -/
-def Formula.text (p : Formula) : String := go false p
+/-- With names, count local quantifiers separately from schema arguments.
+    Parameters outside the schema are numbered from the nearest one. -/
+private def Formula.render (args : Option (List String)) (p : Formula) : String := go 0 false p
 where
+  varName (depth i : Nat) : String :=
+    match args with
+    | none => s!"#{i}"
+    | some names =>
+      if i < depth then s!"u{depth - i - 1}"
+      else names[i - depth]?.getD s!"param{i - depth - names.length}"
+  binder (depth : Nat) : String := if args.isSome then s!" u{depth}," else ""
   group (nested : Bool) (s : String) : String := if nested then s!"({s})" else s
-  go (nested : Bool) : Formula → String
-    | .mem i j => s!"#{i} ∈ #{j}"
-    | .eq i j => s!"#{i} = #{j}"
+  go (d : Nat) (nested : Bool) : Formula → String
+    | .mem i j => s!"{varName d i} ∈ {varName d j}"
+    | .eq i j => s!"{varName d i} = {varName d j}"
     | .bot => "⊥"
-    | .imp p q => group nested s!"{go true p} → {go true q}"
-    | .conj p q => group nested s!"{go true p} ∧ {go true q}"
-    | .disj p q => group nested s!"{go true p} ∨ {go true q}"
-    | .all p => group nested s!"∀ {go true p}"
-    | .ex p => group nested s!"∃ {go true p}"
+    | .imp p q => group nested s!"{go d true p} → {go d true q}"
+    | .conj p q => group nested s!"{go d true p} ∧ {go d true q}"
+    | .disj p q => group nested s!"{go d true p} ∨ {go d true q}"
+    | .all p => group nested s!"∀{binder d} {go (d+1) true p}"
+    | .ex p => group nested s!"∃{binder d} {go (d+1) true p}"
+
+/-- Index zero denotes the innermost binder. -/
+def Formula.text (p : Formula) : String := p.render none
 
 namespace Axiom
 
@@ -33,11 +44,15 @@ def label : Axiom → String
   | .setInduction _ => "Set Induction"
   | .weakContinuity _ => "WC-N"
 
-/-- An axiom by name. A schema instance also shows the formula supplied to it. -/
+/-- Show both the named schema argument and the exact indexed formula. -/
 def text (a : Axiom) : String :=
+  let showArg := fun (args : List String) (p : Formula) =>
+    s!"{a.label} for {p.render (some args)} [{p.text}]"
   match a with
-  | .separation p | .collection p | .setInduction p | .weakContinuity p =>
-    s!"{a.label} for {p.text}"
+  | .separation p => showArg ["z", "A"] p
+  | .collection p => showArg ["y", "x", "A"] p
+  | .setInduction p => showArg ["x"] p
+  | .weakContinuity p => showArg ["n", "a", "ω"] p
   | _ => a.label
 
 /-- Forget the formula supplied to a schema. -/

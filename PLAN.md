@@ -22,8 +22,11 @@ project, tactics, AI agent or build cache.
   source conclusion changes from Q to P.
 - [x] Translate the proof of `transfer` directly and compare its exported
   certificate with the hand-written one.
-- [ ] Translate a theorem whose certificate uses Separation.
-- [ ] Replay a source-derived certificate without either host toolchain.
+- [x] Translate a theorem whose certificate uses Separation
+  ([Complement.lean](examples/Complement.lean),
+  [ComplementIZF.lean](examples/ComplementIZF.lean)).
+- [x] Replay a source-derived certificate without either host toolchain
+  ([replay.py](scripts/replay.py), [format specification](docs/FORMAT.md)).
 
 The [compatibility plan](docs/COMPATIBILITY.md) separates the package,
 the toolchain and the proof checker. The milestones below describe the
@@ -102,12 +105,18 @@ Support a companion module that selects declarations by name.
 without a hand-written proof tree. A failure to translate must never be
 reported as evidence that the theorem has no constructive proof.
 
-**Status.** [Direct translation](docs/TRANSLATION.md) works for `transfer`
-and small variations, including nested witnesses and conjunctions.
-The exported example matches the hand-written certificate byte for byte.
-Equality transport, disjunction and proofs using set axioms are next.
-Track the declaration and any unsupported dependencies for each example.
-Keep the proof generation method visible in reports.
+**Status.** [Direct translation](docs/TRANSLATION.md) handles `transfer`,
+`complement`, and variations using falsity, negation, disjunction,
+biconditionals, carrier equality transport (`Eq.refl`, `Eq.subst`, `Eq.rec`,
+`Eq.ndrec`, `Eq.symm`, `Eq.trans`), bounded predicate quantifiers and
+definable subset witnesses via Separation. The exported `transfer` example
+matches the hand-written certificate byte for byte, and `complement` produces
+a Separation derivation rejected under pure logic. [SetWitness.lean](Brouwser/IZF/SetWitness.lean)
+also uses Pairing for a singleton and Collection followed by Separation
+for the image of an endofunction. The two checkers print named schema
+arguments alongside their full indexed formulas. The command distinguishes
+direct translation, goal-directed construction for Empty and Unit, and
+supplied proofs.
 
 ## 4. Deliver independent replay
 
@@ -116,10 +125,6 @@ not call Lean, Leap or the certificate generator. Accept the expected
 statement and the allowed theory from the verifier. Validate binder scope,
 hypotheses, schema expansion and the exact closed conclusion.
 
-The [file adapters](Brouwser/IZF/Export.lean) reject paths such as `out.json`
-and `./out.json` that resolve to the same destination. Move this protection
-upstream into the shared writer and cover hard links and dangling symlinks.
-
 Treat files as untrusted. Test malformed inputs, duplicate fields, excessive
 nesting, size limits, altered statements and relabeled theories. Cross-check
 valid fixtures and deliberately damaged proofs against the reference checker.
@@ -127,6 +132,18 @@ valid fixtures and deliberately damaged proofs against the reference checker.
 **Done when** a clean machine can verify the exported example from the
 certificate, a separately supplied statement and the selected policy alone.
 Publish the test corpus, known limitations and the evidence for each check.
+
+**Status.** [`docs/FORMAT.md`](docs/FORMAT.md) documents `lean2zfc.izf.v1`
+and its trust boundaries. [`scripts/replay.py`](scripts/replay.py) implements
+an independent Python 3 checker using only the standard library, enforcing
+byte-size limits, iterative nesting-depth checks, duplicate-key rejection,
+strict schema decoding and full derivation checking without calling Lean or
+Leap. [The integration suite](tests/test_package.py) cross-checks all five
+upstream fixtures, all ten automatic examples and damaged proofs. The
+[shared IZF writer](Brouwser/IZF/Json.lean) checks both output paths before
+opening either file, including directory aliases, possible hard links and
+dangling symlinks. The [upstream change](docs/UPSTREAM.md) is included in
+lean2zfc revision `3ec69b8` on `faster-builder`.
 
 ## 5. Establish Lean 4 compatibility
 
@@ -147,25 +164,30 @@ version. Record the exact toolchain, Mathlib revision when used, platform and
 results. A Prove2Me compatibility claim also needs a server result for the
 plain source in the selected environment.
 
+**Status.** The clean consumer and fixture checks pass under Leap targeting
+both 4.36.0 and 4.33.1. The [4.33.1 experiment](docs/COMPATIBILITY.md#local-leap-comparison)
+uses a separate copy. Standard Lean and Lake validation and any Prove2Me
+server result remain open.
+
 ## 6. Grow the mathematical library
 
 Build small examples that force a design decision before adding a general
 translation rule. Start these examples alongside milestones 2 and 3.
-After witness transfer, represent a predicate complement on D by a subset
-of D. This tests whether translating a simple Lean predicate can produce a
-proof using Separation. Check the same proof under pure logic as a negative
-test.
+After witness transfer, [Complement.lean](examples/Complement.lean) and
+[ComplementIZF.lean](examples/ComplementIZF.lean) represent a predicate
+complement on D by a subset of D using Separation, and confirm that pure
+logic rejects the same proof.
 
-| Example | What it tests |
-| --- | --- |
-| Relative complement | Separation with an explicit carrier bound |
-| Singleton and image of a function | Pairing, Collection and Separation |
-| Empty and unit types | Existence, uniqueness and elimination without hidden inhabitants |
-| Ordered pairs and function graphs | Totality, single-valuedness and application |
-| Natural numbers and induction | The least inductive set, recursion and witness construction |
-| Lists over an arbitrary set | Append with the empty list, associativity and reversal |
-| Finite indexed families | Explicit bounds and transport in dependent types |
-| Continuity on sequences | Dependence on the explicitly selected WC-N extension |
+| Example | What it tests | Status |
+| --- | --- | --- |
+| Relative complement | Separation with an explicit carrier bound | Checked (`Complement.lean`) |
+| Singleton and image of a function | Pairing, Collection and Separation | Checked for [singletons](examples/Singleton.lean) and [endomap images](examples/Image.lean) |
+| Empty and unit types | Existence, uniqueness and elimination without hidden inhabitants | Checked by [proof construction](examples/EmptyUnit.lean) |
+| Ordered pairs and function graphs | Totality, single-valuedness and application | [Checked](examples/Graphs.lean) for endomaps with a graph premise. Building arbitrary graphs remains open. |
+| Natural numbers and induction | The least inductive set, recursion and witness construction | Planned |
+| Lists over an arbitrary set | Append with the empty list, associativity and reversal | Planned |
+| Finite indexed families | Explicit bounds and transport in dependent types | Planned |
+| Continuity on sequences | Dependence on the explicitly selected WC-N extension | Planned |
 
 For each addition, include a readable target, a positive proof, a nearby
 invalid proof and a measurement of certificate size and replay time. Review
@@ -173,20 +195,23 @@ the interpretation of the source type separately from checker correctness.
 
 ## Parallel research on semantics
 
-The [current semantics](Brouwser/IZF/Sound.lean) interprets equality as fixed
-identity. With Pairing, Separation and Extensionality, any formula true at an
-accessible future world already holds at the starting world. Under classical
+The original semantics interpreted equality as fixed identity. With Pairing,
+Separation and Extensionality, any formula true at an accessible future
+world already holds at the starting world. Under classical
 reasoning about these models, every instance of excluded middle is valid.
-The existing growing-membership example tests pure logic only.
+The original growing-membership example tested pure logic only.
 
 - [Reflection.lean](BrouwserTests/Reflection.lean) proves this limitation.
   [The implications for WC-N](docs/COMPATIBILITY.md#why-fixed-equality-matters)
   concern `check_sound` and its model hypothesis. The syntactic guarantee
   `check_derives` stands separately.
-- Investigate equality that can grow with the world, with proofs of
-  persistence and substitution, or a realizability interpretation. Require
-  a nonclassical example under the stated assumptions before claiming the
-  semantics distinguishes intuitionistic set theory from classical set theory.
+- [Growing equality](Brouwser/IZF/Sound.lean) now has persistence,
+  substitution and checker soundness. The [two-world interpretation](docs/SEMANTICS.md)
+  validates plain IZF given a metatheoretic selection premise for Collection.
+  At the root it refutes universally decidable equality. The non-derivability
+  theorem takes that premise explicitly.
+- Find a nonclassical model for the optional WC-N extension. A realizability
+  interpretation is a separate open direction.
 
 ## Release boundaries
 

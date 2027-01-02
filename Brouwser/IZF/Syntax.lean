@@ -1,4 +1,4 @@
-/- Copied from lean2zfc e464305, Lean2ZFC/IZF/Syntax.lean. Changes: names.
+/- Copied from lean2zfc 3ec69b8, Lean2ZFC/IZF/Syntax.lean. Changes: names.
    Do not edit. See docs/UPSTREAM.md. -/
 import Brouwser.Basic
 

@@ -1,0 +1,1 @@
+../examples/Singleton.lean

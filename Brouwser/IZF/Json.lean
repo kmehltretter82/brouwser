@@ -1,5 +1,6 @@
-/- Copied from lean2zfc e464305, Lean2ZFC/IZF/Json.lean. Changes: names.
+/- Copied from lean2zfc 3ec69b8, Lean2ZFC/IZF/Json.lean. Changes: names.
    Do not edit. See docs/UPSTREAM.md. -/
+import Brouwser.Output
 import Brouwser.IZF.Check
 import Lean.Data.Json
 
@@ -32,9 +33,11 @@ def certify (t : Theory) (c : Certificate) (paths : Option (String × String)) :
   | .error e => return .error e
   | .ok _ =>
     if let some (path, expected) := paths then
-      if path == expected then return .error "expected two distinct paths"
-      IO.FS.writeFile path ((document t p d).compress ++ "\n")
-      IO.FS.writeFile expected ((toJson p).compress ++ "\n")
+      try
+        Output.prepare [path, expected]
+        IO.FS.writeFile path ((document t p d).compress ++ "\n")
+        IO.FS.writeFile expected ((toJson p).compress ++ "\n")
+      catch e => return .error e.toString
     return .ok ()
 
 def readStatement (j : Json) : Except String Formula := do

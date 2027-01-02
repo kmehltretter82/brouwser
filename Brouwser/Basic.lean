@@ -1,4 +1,4 @@
-/- Copied from lean2zfc e464305, Lean2ZFC/Basic.lean. Changes: names, unused helper removed.
+/- Copied from lean2zfc 3ec69b8, Lean2ZFC/Basic.lean. Changes: names, unused helper removed.
    Do not edit. See docs/UPSTREAM.md. -/
 /-!
 De Bruijn renaming under a binder.

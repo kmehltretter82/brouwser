@@ -17,7 +17,7 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PIN = "e46430557aab5bb760c51089ebe24ff74b1d5523"
+PIN = "3ec69b875cdcce9c2a241bed0517260beb41c82f"
 
 # The logical core. These modules import nothing but each other.
 CORE = {
@@ -31,6 +31,7 @@ CORE = {
     "Lean2ZFC/IZF/Sound.lean": "Brouwser/IZF/Sound.lean",
 }
 COPIED = CORE | {
+    "Lean2ZFC/Output.lean": "Brouwser/Output.lean",
     "Lean2ZFC/IZF/Json.lean": "Brouwser/IZF/Json.lean",
     "Lean2ZFC/IZF/Examples.lean": "Brouwser/IZF/Examples.lean",
     "Lean2ZFCTests/IZF.lean": "BrouwserTests/IZF.lean",

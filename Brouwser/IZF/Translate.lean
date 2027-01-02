@@ -1,9 +1,10 @@
 import Brouwser.IZF.ProofTerm
+import Brouwser.IZF.Concrete
 import Brouwser.IZF.Command
 import Lean.Util.CollectAxioms
 
-/-! Inspect a theorem statement, or replay a supplied or directly translated
-    proof against it. Only direct translation needs the Lean proof term. -/
+/-! Inspect a theorem statement or replay a supplied, constructed or directly
+    translated proof against it. Both automatic modes audit Lean dependencies. -/
 
 namespace Brouwser.IZF.Source
 open Lean Elab Command
@@ -38,9 +39,14 @@ def replay (name : Name) (t : Theory) (supplied : Option Certificate)
         sourceError name "proof contains unresolved variables"
       for a in ← Lean.collectAxioms name do
         sourceError name s!"proof depends on axiom {a}"
-      match proofTerm [] th.value with
-      | .error e => sourceError name s!"proof translation: {e}"
-      | .ok d => pure ("direct translation", d)
+      if let some result := st.construct? then
+        match result with
+        | .error e => sourceError name s!"proof construction: {e}"
+        | .ok d => pure ("constructed proof", d)
+      else
+        match proofTerm [] th.value with
+        | .error e => sourceError name s!"proof translation: {e}"
+        | .ok d => pure ("direct translation", d)
   logInfo m!"{name} ({method})\n{st.describe}"
   certifyNamed name.toString t (st.goal, d) paths
 
